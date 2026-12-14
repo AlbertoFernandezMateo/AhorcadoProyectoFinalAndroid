@@ -20,7 +20,10 @@ class GameViewModel : ViewModel() {
     private lateinit var palabraActual: String
 
     private var palabrasDisponibles = allWords
+    private var palabrasDeLaPartida = emptyList<String>()
+    private var numeroPalabraActual = 0
     private var intentosMaximos = Difficulty.NORMAL.maxAttempts
+    private var cantidadPalabras = 5
 
     init {
         nuevaPartida()
@@ -28,7 +31,8 @@ class GameViewModel : ViewModel() {
 
     fun configurarPartida(
         categoria: Category,
-        dificultad: Difficulty
+        dificultad: Difficulty,
+        cantidadPalabras: Int
     ) {
         palabrasDisponibles = when (categoria) {
             Category.ANIMALES -> animalWords
@@ -37,21 +41,30 @@ class GameViewModel : ViewModel() {
         }
 
         intentosMaximos = dificultad.maxAttempts
+        this.cantidadPalabras = cantidadPalabras.coerceIn(1, palabrasDisponibles.size)
+
         nuevaPartida()
     }
 
     fun nuevaPartida() {
-        palabraActual = palabrasDisponibles.random()
+        palabrasDeLaPartida = palabrasDisponibles
+            .shuffled()
+            .take(cantidadPalabras)
+
+        numeroPalabraActual = 0
+        palabraActual = palabrasDeLaPartida[numeroPalabraActual]
 
         _uiState.value = GameUiState(
             palabraOculta = crearPalabraOculta(palabraActual, emptySet()),
-            intentosMaximos = intentosMaximos
+            intentosMaximos = intentosMaximos,
+            numeroPalabra = numeroPalabraActual + 1,
+            palabrasPorPartida = palabrasDeLaPartida.size
         )
     }
 
     fun actualizarLetra(letra: String) {
-        _uiState.update {
-            it.copy(
+        _uiState.update { estado ->
+            estado.copy(
                 letraIntroducida = letra.uppercase().takeLast(1),
                 errorCampo = false
             )
@@ -73,16 +86,12 @@ class GameViewModel : ViewModel() {
         if (estado.juegoTerminado) return
 
         if (letra == null || !letra.isLetter()) {
-            _uiState.update {
-                it.copy(errorCampo = true)
-            }
+            _uiState.update { it.copy(errorCampo = true) }
             return
         }
 
         if (letra in estado.letrasUsadas) {
-            _uiState.update {
-                it.copy(errorCampo = true)
-            }
+            _uiState.update { it.copy(errorCampo = true) }
             return
         }
 
@@ -100,7 +109,10 @@ class GameViewModel : ViewModel() {
 
         if (letrasPendientes.isEmpty()) return
 
-        registrarLetra(letrasPendientes.random(), esPista = true)
+        registrarLetra(
+            letra = letrasPendientes.random(),
+            esPista = true
+        )
     }
 
     private fun registrarLetra(
@@ -109,19 +121,20 @@ class GameViewModel : ViewModel() {
     ) {
         val estado = _uiState.value
         val letrasActualizadas = estado.letrasUsadas + letra
-        val fallo = letra !in palabraActual
 
+        val fallo = letra !in palabraActual
         val fallosActualizados =
             estado.intentosFallidos + if (fallo || esPista) 1 else 0
 
-        val ganada = palabraActual
+        val palabraAcertada = palabraActual
             .filter { it.isLetter() }
             .all { it in letrasActualizadas }
 
-        val perdida = fallosActualizados >= estado.intentosMaximos
-        val terminada = ganada || perdida
+        val partidaPerdida = fallosActualizados >= estado.intentosMaximos
+        val quedanMasPalabras =
+            numeroPalabraActual < palabrasDeLaPartida.lastIndex
 
-        val puntosNuevos = if (ganada) {
+        val puntuacionActualizada = if (palabraAcertada) {
             estado.puntuacion +
                     20 +
                     (estado.intentosMaximos - fallosActualizados)
@@ -130,23 +143,42 @@ class GameViewModel : ViewModel() {
             estado.puntuacion
         }
 
+        if (palabraAcertada && quedanMasPalabras) {
+            numeroPalabraActual++
+            palabraActual = palabrasDeLaPartida[numeroPalabraActual]
+
+            _uiState.update {
+                it.copy(
+                    palabraOculta = crearPalabraOculta(palabraActual, emptySet()),
+                    letraIntroducida = "",
+                    letrasUsadas = emptySet(),
+                    intentosFallidos = 0,
+                    numeroPalabra = numeroPalabraActual + 1,
+                    errorCampo = false,
+                    juegoTerminado = false,
+                    partidaGanada = false,
+                    puntuacion = puntuacionActualizada
+                )
+            }
+            return
+        }
+
+        val partidaTerminada = partidaPerdida || palabraAcertada
+
         _uiState.update {
             it.copy(
-                palabraOculta = if (perdida) {
+                palabraOculta = if (partidaPerdida) {
                     palabraActual.toList().joinToString(" ")
                 } else {
-                    crearPalabraOculta(
-                        palabraActual,
-                        letrasActualizadas
-                    )
+                    crearPalabraOculta(palabraActual, letrasActualizadas)
                 },
                 letraIntroducida = "",
                 letrasUsadas = letrasActualizadas,
                 intentosFallidos = fallosActualizados,
                 errorCampo = false,
-                juegoTerminado = terminada,
-                partidaGanada = ganada,
-                puntuacion = puntosNuevos
+                juegoTerminado = partidaTerminada,
+                partidaGanada = palabraAcertada && !partidaPerdida,
+                puntuacion = puntuacionActualizada
             )
         }
     }

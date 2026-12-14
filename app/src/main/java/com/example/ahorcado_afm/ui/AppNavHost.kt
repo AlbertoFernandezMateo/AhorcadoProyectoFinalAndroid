@@ -66,15 +66,9 @@ fun AppNavHost(
         composable(
             route = AppRoutes.GAME,
             arguments = listOf(
-                navArgument("playerName") {
-                    type = NavType.StringType
-                },
-                navArgument("category") {
-                    type = NavType.StringType
-                },
-                navArgument("difficulty") {
-                    type = NavType.StringType
-                }
+                navArgument("playerName") { type = NavType.StringType },
+                navArgument("category") { type = NavType.StringType },
+                navArgument("difficulty") { type = NavType.StringType }
             )
         ) { backStackEntry ->
             val playerName =
@@ -88,6 +82,7 @@ fun AppNavHost(
                 playerName = playerName,
                 category = category,
                 difficulty = difficulty,
+                wordsPerGame = settingsUiState.wordsPerGame,
                 onGameFinished = { score ->
                     navController.navigate(
                         AppRoutes.result(playerName, score)
@@ -111,12 +106,8 @@ fun AppNavHost(
         composable(
             route = AppRoutes.RESULT,
             arguments = listOf(
-                navArgument("playerName") {
-                    type = NavType.StringType
-                },
-                navArgument("score") {
-                    type = NavType.IntType
-                }
+                navArgument("playerName") { type = NavType.StringType },
+                navArgument("score") { type = NavType.IntType }
             )
         ) { backStackEntry ->
             val playerName =

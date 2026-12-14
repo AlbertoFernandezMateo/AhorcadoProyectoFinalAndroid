@@ -44,6 +44,7 @@ fun GameScreen(
     playerName: String,
     category: String,
     difficulty: String,
+    wordsPerGame: Int,
     onGameFinished: (Int) -> Unit,
     onAbandon: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,10 +53,11 @@ fun GameScreen(
     val gameUiState by gameViewModel.uiState.collectAsState()
     var showAbandonDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(category, difficulty) {
+    LaunchedEffect(category, difficulty, wordsPerGame) {
         gameViewModel.configurarPartida(
             categoria = Category.valueOf(category),
-            dificultad = Difficulty.valueOf(difficulty)
+            dificultad = Difficulty.valueOf(difficulty),
+            cantidadPalabras = wordsPerGame
         )
     }
 
@@ -102,6 +104,11 @@ fun GameScreen(
             Text(
                 text = "$categoryText - dificultad $difficultyText",
                 style = MaterialTheme.typography.titleMedium
+            )
+
+            Text(
+                text = "Palabra ${gameUiState.numeroPalabra} " +
+                        "de ${gameUiState.palabrasPorPartida}"
             )
 
             HangmanDrawing(
@@ -268,7 +275,6 @@ private fun HangmanDrawing(
             strokeWidth = stroke,
             cap = StrokeCap.Round
         )
-
         drawLine(
             color = hangmanColor,
             start = Offset(width * 0.28f, height * 0.90f),
@@ -276,7 +282,6 @@ private fun HangmanDrawing(
             strokeWidth = stroke,
             cap = StrokeCap.Round
         )
-
         drawLine(
             color = hangmanColor,
             start = Offset(width * 0.28f, height * 0.10f),
@@ -284,7 +289,6 @@ private fun HangmanDrawing(
             strokeWidth = stroke,
             cap = StrokeCap.Round
         )
-
         drawLine(
             color = hangmanColor,
             start = Offset(width * 0.68f, height * 0.10f),
@@ -298,12 +302,9 @@ private fun HangmanDrawing(
                 color = hangmanColor,
                 radius = height * 0.08f,
                 center = Offset(width * 0.68f, height * 0.30f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = stroke
-                )
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke)
             )
         }
-
         if (partCount >= 2) {
             drawLine(
                 color = hangmanColor,
@@ -313,7 +314,6 @@ private fun HangmanDrawing(
                 cap = StrokeCap.Round
             )
         }
-
         if (partCount >= 3) {
             drawLine(
                 color = hangmanColor,
@@ -323,7 +323,6 @@ private fun HangmanDrawing(
                 cap = StrokeCap.Round
             )
         }
-
         if (partCount >= 4) {
             drawLine(
                 color = hangmanColor,
@@ -333,7 +332,6 @@ private fun HangmanDrawing(
                 cap = StrokeCap.Round
             )
         }
-
         if (partCount >= 5) {
             drawLine(
                 color = hangmanColor,
@@ -343,7 +341,6 @@ private fun HangmanDrawing(
                 cap = StrokeCap.Round
             )
         }
-
         if (partCount >= 6) {
             drawLine(
                 color = hangmanColor,
