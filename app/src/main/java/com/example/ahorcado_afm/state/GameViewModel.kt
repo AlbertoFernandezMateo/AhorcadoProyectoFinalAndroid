@@ -1,8 +1,13 @@
 package com.example.ahorcado_afm.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.ahorcado_afm.data.Category
+import com.example.ahorcado_afm.data.Difficulty
 import com.example.ahorcado_afm.data.GameUiState
 import com.example.ahorcado_afm.data.allWords
+import com.example.ahorcado_afm.data.animalWords
+import com.example.ahorcado_afm.data.computerWords
+import com.example.ahorcado_afm.data.sportWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -14,24 +19,40 @@ class GameViewModel : ViewModel() {
 
     private lateinit var palabraActual: String
 
+    private var palabrasDisponibles = allWords
+    private var intentosMaximos = Difficulty.NORMAL.maxAttempts
+
     init {
         nuevaPartida()
     }
 
+    fun configurarPartida(
+        categoria: Category,
+        dificultad: Difficulty
+    ) {
+        palabrasDisponibles = when (categoria) {
+            Category.ANIMALES -> animalWords
+            Category.INFORMATICA -> computerWords
+            Category.DEPORTES -> sportWords
+        }
+
+        intentosMaximos = dificultad.maxAttempts
+        nuevaPartida()
+    }
+
     fun nuevaPartida() {
-        palabraActual = allWords.random()
+        palabraActual = palabrasDisponibles.random()
 
         _uiState.value = GameUiState(
-            palabraOculta = crearPalabraOculta(palabraActual, emptySet())
+            palabraOculta = crearPalabraOculta(palabraActual, emptySet()),
+            intentosMaximos = intentosMaximos
         )
     }
 
     fun actualizarLetra(letra: String) {
         _uiState.update {
             it.copy(
-                letraIntroducida = letra
-                    .uppercase()
-                    .takeLast(1),
+                letraIntroducida = letra.uppercase().takeLast(1),
                 errorCampo = false
             )
         }
@@ -52,12 +73,16 @@ class GameViewModel : ViewModel() {
         if (estado.juegoTerminado) return
 
         if (letra == null || !letra.isLetter()) {
-            _uiState.update { it.copy(errorCampo = true) }
+            _uiState.update {
+                it.copy(errorCampo = true)
+            }
             return
         }
 
         if (letra in estado.letrasUsadas) {
-            _uiState.update { it.copy(errorCampo = true) }
+            _uiState.update {
+                it.copy(errorCampo = true)
+            }
             return
         }
 
@@ -66,6 +91,7 @@ class GameViewModel : ViewModel() {
 
     fun usarPista() {
         val estado = _uiState.value
+
         if (estado.juegoTerminado) return
 
         val letrasPendientes = palabraActual
@@ -74,14 +100,17 @@ class GameViewModel : ViewModel() {
 
         if (letrasPendientes.isEmpty()) return
 
-        // La pista revela una letra y consume un intento.
         registrarLetra(letrasPendientes.random(), esPista = true)
     }
 
-    private fun registrarLetra(letra: Char, esPista: Boolean) {
+    private fun registrarLetra(
+        letra: Char,
+        esPista: Boolean
+    ) {
         val estado = _uiState.value
         val letrasActualizadas = estado.letrasUsadas + letra
         val fallo = letra !in palabraActual
+
         val fallosActualizados =
             estado.intentosFallidos + if (fallo || esPista) 1 else 0
 
@@ -93,8 +122,10 @@ class GameViewModel : ViewModel() {
         val terminada = ganada || perdida
 
         val puntosNuevos = if (ganada) {
-            estado.puntuacion + 20 +
-                    (estado.intentosMaximos - fallosActualizados).coerceAtLeast(0) * 5
+            estado.puntuacion +
+                    20 +
+                    (estado.intentosMaximos - fallosActualizados)
+                        .coerceAtLeast(0) * 5
         } else {
             estado.puntuacion
         }
@@ -104,7 +135,10 @@ class GameViewModel : ViewModel() {
                 palabraOculta = if (perdida) {
                     palabraActual.toList().joinToString(" ")
                 } else {
-                    crearPalabraOculta(palabraActual, letrasActualizadas)
+                    crearPalabraOculta(
+                        palabraActual,
+                        letrasActualizadas
+                    )
                 },
                 letraIntroducida = "",
                 letrasUsadas = letrasActualizadas,
