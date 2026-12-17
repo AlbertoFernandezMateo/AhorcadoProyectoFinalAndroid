@@ -21,7 +21,7 @@ val sportWords = listOf(
     "ESCALADA", "ESQUI", "FUTBOL", "GIMNASIA", "GOLF",
     "KARATE", "NATACION", "PADEL", "PATINAJE", "RUGBY",
     "TENIS", "VOLEIBOL", "BOXEO", "SURF", "HOCKEY",
-    "JUDO", "REMO"
+    "JUDO", "KARATE"
 )
 
 val allWords = animalWords + computerWords + sportWords
